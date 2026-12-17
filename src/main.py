@@ -1,37 +1,30 @@
-"""Точка входа CLI (Этап 3: транзитивный граф BFS с рекурсией)."""
+"""Точка входа CLI (Этап 4: обратные зависимости)."""
 
 import sys
 from typing import List, Optional
 
 from src.config import parse_config
-from src.graph import build_dependency_graph, load_test_repo
-from src.maven import get_direct_deps
+from src.graph import (
+    build_dependency_graph,
+    find_reverse_deps,
+    load_test_repo,
+)
 
 EXIT_OK = 0
 EXIT_ERR = 1
 
 
-def _resolve_graph(cfg):
-    """Строит граф в тестовом или реальном режиме Maven."""
-    if cfg.test_mode:
-        repo = load_test_repo(cfg.repo)
-        return build_dependency_graph(
-            cfg.package, lambda node: repo.get(node, []), cfg.max_depth
-        )
-    def fetcher(pkg: str) -> List[str]:
-        parts = pkg.split(':')
-        ver = parts[2] if len(parts) > 2 else cfg.version
-        name = f'{parts[0]}:{parts[1]}' if len(parts) >= 2 else pkg
-        return get_direct_deps(cfg.repo, name, ver)
-    root = f'{cfg.package}:{cfg.version}'
-    return build_dependency_graph(root, fetcher, cfg.max_depth)
-
-
 def main(argv: Optional[List[str]] = None) -> int:
-    """Выводит построенный граф зависимостей."""
+    """Выводит прямой или обратный граф зависимостей."""
     try:
         cfg = parse_config(argv)
-        graph = _resolve_graph(cfg)
+        repo = load_test_repo(cfg.repo)
+        if cfg.reverse:
+            graph = find_reverse_deps(cfg.package, repo, cfg.max_depth)
+        else:
+            graph = build_dependency_graph(
+                cfg.package, lambda n: repo.get(n, []), cfg.max_depth
+            )
     except (ValueError, RuntimeError, FileNotFoundError) as err:
         print(f'Ошибка: {err}')
         return EXIT_ERR
