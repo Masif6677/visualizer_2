@@ -1,24 +1,25 @@
-"""Точка входа CLI (Этап 1: конфигурация)."""
+"""Точка входа CLI (Этап 2: прямые зависимости Maven)."""
 
 import sys
 from typing import List, Optional
 
-from src.config import parse_config, print_config
+from src.config import parse_config
+from src.maven import get_direct_deps
 
 EXIT_OK = 0
 EXIT_ERR = 1
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    """Запускает приложение и выводит параметры ключ-значение."""
+    """Загружает и выводит прямые зависимости Maven-пакета."""
     try:
         cfg = parse_config(argv)
-    except (SystemExit, ValueError) as err:
-        if isinstance(err, ValueError):
-            print(f'Ошибка параметра: {err}')
-            return EXIT_ERR
-        return err.code if isinstance(err.code, int) else EXIT_ERR
-    print_config(cfg)
+        deps = get_direct_deps(cfg.repo, cfg.package, cfg.version)
+    except (ValueError, RuntimeError) as err:
+        print(f'Ошибка: {err}')
+        return EXIT_ERR
+    for dep in deps:
+        print(dep)
     return EXIT_OK
 
 
