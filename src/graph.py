@@ -58,7 +58,9 @@ def build_dependency_graph(
     """Строит граф прямых и транзитивных зависимостей."""
     visited: Set[str] = {root}
     edges: Dict[str, List[str]] = {}
-    bfs_recursive([(root, START_DEPTH)], visited, edges, get_neighbors, max_depth)
+    bfs_recursive(
+        [(root, START_DEPTH)], visited, edges, get_neighbors, max_depth
+    )
     return edges
 
 
